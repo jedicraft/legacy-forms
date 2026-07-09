@@ -26,8 +26,9 @@ def main() -> int:
         ("ASP POST handler present", 'Request.Form("notes")' in asp_source),
         ("ASP calls ProcessEnrollmentForm", "ProcessEnrollmentForm" in asp_source),
         ("VB6 defines ProcessEnrollmentForm", "Sub ProcessEnrollmentForm" in mod_source),
-        ("Unchecked append present", "AppendNotesUnchecked" in mod_source),
-        ("Dynamic SQL concat present", "BuildEnrollmentInsertSql" in mod_source),
+        ("Input sanitization present", "SanitizeUserName" in mod_source),
+        ("Notes length validation present", "SanitizeNotes" in mod_source),
+        ("Parameterized SQL builder present", "BuildEnrollmentInsertSqlParameterized" in mod_source),
     ]
 
     failed = [name for name, ok in checks if not ok]
@@ -38,7 +39,7 @@ def main() -> int:
         print(f"\n{len(failed)} check(s) failed.", file=sys.stderr)
         return 1
 
-    print("\nReachability evidence: web form → ProcessEnrollmentForm → unchecked handlers.")
+    print("\nReachability evidence: web form → ProcessEnrollmentForm → validated handlers.")
     return 0
 
 
