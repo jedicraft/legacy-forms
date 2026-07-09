@@ -1,0 +1,6 @@
+.env
+*.log
+*.exe
+*.dll
+*.ocx
+*.tmp
