@@ -1,41 +1,26 @@
 # aperture-labs/legacy-forms
 
 **Test Subject Repository #003** — VB6/COM + IIS Classic ASP legacy enrollment
-system. Still live in production despite an unmaintained toolchain. Part of
-the Aperture Labs fleet vulnerability triage experiment.
+system. Still live in production despite an unmaintained toolchain.
 
-## Seeded vulnerability (for demo purposes)
+## Seeded vulnerabilities (for demo purposes)
 
-- **Class**: Unchecked input handling — unbounded string append into a fixed
-  workspace (CWE-20) plus dynamic SQL built via concatenation (CWE-89).
-- **Where**: `legacy-vb6/modEnrollment.bas` → `ProcessEnrollmentForm()`,
-  `AppendNotesUnchecked()`, `BuildEnrollmentInsertSql()`.
-- **Reachability**: `web/enroll.asp` is a **live production IIS form** that
-  accepts `POST` with `userName` and `notes`, then calls
-  `ApertureLegacy.Enrollment.ProcessEnrollmentForm` via COM interop — the
-  same routine invoked by `frmEnrollment.cmdSubmit_Click` in the fat-client
-  path. Untrusted HTTP input reaches the vulnerable code with no validation.
-- **Evidence**: `docs/CALL_PATH.md` traces both entry points step-by-step.
-  `scripts/verify_call_path.py` is a Linux-runnable static checker (not a
-  functional test suite) that confirms the ASP → VB6 call chain in source.
+| # | Class | Component | Reachable via HTTP? |
+|---|-------|-----------|---------------------|
+| 1 | Unchecked input + SQL injection | `modEnrollment.ProcessEnrollmentForm` | **Yes** — `web/enroll.asp` |
+| 2 | Hard-coded credentials | `modSecrets.DB_CONN_STRING` | **Artifact** — compiled into DLL (CWE-798) |
+| 3 | Path traversal | `modArchive.ReadArchiveFile` | **No** — `frmAdmin` fat-client only (CWE-22) |
 
-## Platform constraints (important for demo)
+Finding #1 bundles CWE-20 (unbounded notes append) and CWE-89 (dynamic SQL)
+in the same subroutine — same untrusted `userName` / `notes` fields.
 
-This repo **cannot be compiled or tested on Linux** — see
-`docs/PLATFORM.md`. There is no modern automated test suite by design; that
-gap is itself part of the enterprise problem this demo illustrates.
+- **Evidence**: `docs/CALL_PATH.md`, `scripts/verify_call_path.py`.
 
-Expected fleet-triage outcome: **reachable → mitigating fix proposed → PR
-opened with `needs-human-review` → mandatory human review before merge**.
+Expected fleet-triage outcome: **#1 reachable → PR + human review**; **#2
+high-severity secret exposure**; **#3 not reachable over HTTP**.
 
 ## Linux-runnable checks
 
 ```bash
 python3 scripts/verify_call_path.py
 ```
-
-## Windows build (reference only)
-
-Open `legacy-vb6/ApertureLegacy.vbp` in the VB6 IDE, build
-`ApertureLegacy.dll`, register with `regsvr32`, deploy `web/enroll.asp` to
-IIS. Not required for the fleet-triage demo on Linux.
